@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FinOps-Ready Azure Landing Zones, Part 3 — Making Cost Governance Stick · Javed Eqbal</title>
+<meta name="description" content="Part 1 built it, Part 2 made it visible. Part 3 is the operating rhythm that keeps cost governance working in month six.">
+<style>
+  :root{
+    --bg:#f2f7f4; --bg-soft:#f7faf8; --surface:#fcfffd;
+    --ink:#12241d; --ink-2:#2f4a41; --muted:#6d857c;
+    --line:#c9ddd2; --line-soft:#e0ece5;
+    --accent:#009e77; --accent-ink:#00755a; --pill-bg:#d3ecdf; --tag-bg:#e0f0e7;
+  }
+  *{box-sizing:border-box}
+  body{margin:0; background:var(--bg); color:var(--ink);
+    font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+    line-height:1.65; font-size:17px;}
+  a{color:var(--accent-ink)}
+  a:hover{color:var(--accent)}
+  header{position:sticky; top:0; background:var(--bg-soft); border-bottom:1px solid var(--line-soft); z-index:10}
+  .bar{max-width:760px; margin:0 auto; padding:14px 20px; display:flex; align-items:center; gap:16px; flex-wrap:wrap}
+  .brand{text-decoration:none; color:var(--ink); font-weight:700; font-size:17px}
+  .brand .mark{background:var(--ink); color:var(--bg); padding:6px 9px; border-radius:6px; margin-right:8px; font-size:14px}
+  .brand .mark:hover{background:var(--accent)}
+  nav{margin-left:auto; display:flex; gap:4px; flex-wrap:wrap}
+  nav a{text-decoration:none; color:var(--ink-2); font-size:15px; font-weight:500; padding:7px 12px; border-radius:999px}
+  nav a:hover{background:var(--tag-bg); color:var(--accent-ink)}
+  main{max-width:760px; margin:0 auto; padding:48px 20px 64px}
+  .kicker{font-size:13px; letter-spacing:.14em; text-transform:uppercase; color:var(--accent-ink); font-weight:700}
+  h1{font-size:clamp(28px,4.5vw,40px); line-height:1.2; margin:12px 0 8px; letter-spacing:-.01em}
+  .meta{color:var(--muted); font-size:15px; margin:0 0 8px}
+  .series{font-size:15px; color:var(--ink-2); background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:14px 18px; margin:24px 0 32px}
+  .series p{margin:4px 0}
+  h2{font-size:24px; line-height:1.3; margin:40px 0 10px; letter-spacing:-.01em}
+  p{margin:0 0 16px}
+  ol,ul{margin:0 0 16px; padding-left:24px}
+  li{margin-bottom:8px}
+  li strong{color:var(--ink)}
+  pre{background:#0c1712; color:#eaf5ef; border-radius:12px; padding:18px 20px; overflow-x:auto; font-size:14px; line-height:1.55; margin:0 0 20px}
+  pre code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  table{width:100%; border-collapse:collapse; margin:0 0 20px; font-size:15px}
+  th,td{text-align:left; padding:10px 12px; border:1px solid var(--line); vertical-align:top}
+  th{background:var(--pill-bg); color:var(--accent-ink)}
+  td{background:var(--surface)}
+  .checklist{list-style:none; padding-left:0}
+  .checklist li{padding-left:28px; position:relative}
+  .checklist li::before{content:"✓"; position:absolute; left:0; color:var(--accent); font-weight:700}
+  hr{border:0; border-top:1px solid var(--line); margin:40px 0 24px}
+  footer{color:var(--muted); font-size:15px}
+  footer a{color:var(--accent-ink)}
+  @media (max-width:560px){ body{font-size:16px} main{padding:32px 18px 48px} table{font-size:14px} }
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <a class="brand" href="index.html"><span class="mark">JE//</span>Javed Eqbal</a>
+    <nav>
+      <a href="index.html">Home</a>
+      <a href="index.html#blog">Blog</a>
+      <a href="index.html#contact">Contact</a>
+    </nav>
+  </div>
+</header>
+<main>
+  <article>
+    <div class="kicker">// FinOps-Ready Azure Landing Zones</div>
+    <h1>Making Cost Governance Stick</h1>
+    <p class="meta">Part 3 &middot; December 2026 &middot; by Javed Eqbal</p>
+    <div class="series">
+      <p><strong>Series:</strong> Part 1 &mdash; <a href="https://techcommunity.microsoft.com/blog/azureinfrastructureblog/building-a-finops-ready-azure-landing-zone-infrastructure-foundations-for-cost-o/4411706" target="_blank" rel="noopener">Building a FinOps-Ready Azure Landing Zone: Infrastructure Foundations for Cost Optimization</a> (Tech Community, May 2025)</p>
+      <p>Part 2 &mdash; <a href="https://techcommunity.microsoft.com/blog/AzureInfrastructureBlog/finops-ready-azure-landing-zone---part-2/4555727" target="_blank" rel="noopener">FinOps-Ready Azure Landing Zone &ndash; Part 2: Going Beyond Native Azure Capabilities</a> (Tech Community, Sep 2026)</p>
+    </div>
+
+    <p>Parts 1 and 2 of this series built the foundation and then the visibility. Part 1 set up the landing zone: management groups, subscriptions, mandatory tags, budgets, and Azure Policy guardrails. Part 2 added the application view: which business application a resource belongs to, who owns it, and what it actually costs.</p>
+    <p>So the landing zone is deployed, the dashboards exist, and the first month looks good. Then month six arrives, and the costs have drifted anyway.</p>
+    <p>That is the gap this part is about. Design-time governance does not hold by itself. A policy assigned on day one is not the same as a policy still enforced in month six. A tag enforced at deployment is not the same as a tag still accurate after three reorganisations. Governance sticks when it becomes an operating rhythm &mdash; enforced, reviewed, and repaired on a schedule &mdash; not when it is deployed once and forgotten.</p>
+
+    <h2>Policy-as-code: enforce, but roll it out in stages</h2>
+    <p>The most common way to break cost governance is to enforce everything on day one. A deny policy on SKUs or regions that blocks a deployment on a Friday afternoon does not teach a team to be cost-aware. It teaches them to ask for an exemption, and exemptions granted in a hurry rarely get revisited.</p>
+    <p>Roll out in stages instead:</p>
+    <ol>
+      <li><strong>Audit first.</strong> Assign the policy with enforcement off and watch what would have been blocked for two to four weeks. That report is your real blast radius, not a guess.</li>
+      <li><strong>Enforce the narrow thing.</strong> Start with the guardrails that are unambiguous &mdash; allowed regions, disallowed SKUs &mdash; and keep the debatable ones in audit until the owners agree.</li>
+      <li><strong>Give every exemption an expiry date.</strong> An exemption without an expiry is a permanent hole. Thirty or ninety days, then it comes back for review. If the reason is still valid, renew it. If nobody remembers why it exists, let it lapse.</li>
+    </ol>
+    <p>In Bicep, the audit-first step is one property on the assignment:</p>
+<pre><code>resource allowedLocations 'Microsoft.Authorization/policyAssignments@2023-04-01' = {
+  name: 'allowed-locations'
+  properties: {
+    displayName: 'Allowed locations'
+    policyDefinitionId: '/providers/Microsoft.Authorization/policyDefinitions/e765b5de-1225-4ba3-bd56-1ac6695af988'
+    enforcementMode: 'DoNotEnforce' // audit first; flip to 'Default' after 30 days
+  }
+}</code></pre>
+    <p>The rule is simple: nothing goes to deny without an audit period, and nothing stays exempt without an expiry. That is what keeps policy-as-code from quietly becoming policy-as-exception.</p>
+
+    <h2>Tagging that actually works</h2>
+    <p>Part 1 enforced a CostCenter tag at deployment. That is necessary and not sufficient. Tags decay. Resources get moved between resource groups, owners change teams, applications get renamed, and a tag that was accurate in January is wrong by July.</p>
+    <p>Three things keep tagging honest:</p>
+    <ul>
+      <li><strong>Inherit, don&rsquo;t retype.</strong> Use the built-in &ldquo;Inherit a tag from the resource group if missing&rdquo; policy so CostCenter, Owner, and Environment flow down from the resource group. A tag typed once at the resource-group level is a tag that stays consistent. A tag typed by hand on every resource is a tag that drifts.</li>
+      <li><strong>Fix the mandatory set and stop there.</strong> CostCenter, Owner, Environment, Application. Four tags, enforced. Every additional &ldquo;nice to have&rdquo; tag is a field someone will leave blank, and a half-filled taxonomy is worse than a small complete one.</li>
+      <li><strong>Measure the unallocated bucket.</strong> Every month, look at the cost that carries no CostCenter. That number is your tagging health score. When it grows, something changed &mdash; a new team, a new subscription, a migration that skipped the tagging step &mdash; and it is cheaper to fix it in the month it appears than to reconstruct it at year end.</li>
+    </ul>
+    <p>What breaks when tags are missing is not the dashboard. It is the conversation that follows: finance cannot attribute the spend, two teams dispute the same shared subscription, and the argument gets settled by whoever shouts loudest instead of by the data. Tagging is the difference between a cost discussion and a cost argument.</p>
+
+    <h2>Budgets and alerts: who gets paged, and what they do next</h2>
+    <p>Part 2 drew the line between a budget and an anomaly: a budget asks whether you are approaching a planned limit; anomaly detection asks whether something unusual is happening. Both are useless without an owner and a next step.</p>
+    <p>An alert without a named owner is noise. An alert with an owner but no runbook is a notification that gets acknowledged and forgotten. So attach three things to every budget:</p>
+    <table>
+      <thead>
+        <tr><th>Threshold</th><th>Who is notified</th><th>What happens next</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>50% of monthly budget</td><td>Resource owner</td><td>Informational &mdash; check the forecast, no action required</td></tr>
+        <tr><td>80% of monthly budget</td><td>Owner + FinOps lead</td><td>Review the top cost drivers that week; confirm or correct</td></tr>
+        <tr><td>100% (actual or forecast)</td><td>Owner + FinOps lead + engineering manager</td><td>Decide: increase the budget with a reason, or remediate this month</td></tr>
+      </tbody>
+    </table>
+    <p>Two details matter. First, alert on forecast as well as actual spend &mdash; by the time actual spend crosses 100%, the month is already over. Second, route alerts to the application owner, not to a shared mailbox. A shared mailbox is where alerts go to be read by nobody.</p>
+
+    <h2>Chargeback and showback: agree the shared-cost rule once, in writing</h2>
+    <p>Once costs are visible by team, the argument moves to shared services: the hub network, the shared integration subscription, monitoring, security tooling. Nobody wants the full bill, and everybody uses them.</p>
+    <p>Pick one allocation rule per shared service and write it down:</p>
+    <ul>
+      <li><strong>Usage-based</strong> where metering exists &mdash; data processed, requests served, bandwidth consumed.</li>
+      <li><strong>Fixed split</strong> where it does not &mdash; agreed percentages, reviewed twice a year.</li>
+      <li><strong>Showback first, chargeback later.</strong> Reporting a team&rsquo;s share of shared costs without billing for it builds trust in the numbers. Once teams accept the numbers as fair, moving to real chargeback is a finance decision, not a fight.</li>
+    </ul>
+    <p>Then hold the monthly review. Thirty minutes, same time every month, owner plus finance: the unallocated bucket, the top three cost movements, the exemptions expiring that month, and one decision logged. The review is the mechanism. Without it, everything in this post decays back to a dashboard nobody opens.</p>
+
+    <h2>Checklist: five controls before you call a landing zone FinOps-ready</h2>
+    <ol class="checklist">
+      <li><strong>Policies are enforced, not just assigned</strong> &mdash; audit periods completed, deny mode on, every exemption expiry-dated.</li>
+      <li><strong>Tags are inherited and measured</strong> &mdash; CostCenter, Owner, Environment, Application flowing from the resource group; the unallocated bucket reviewed monthly.</li>
+      <li><strong>Budgets have named owners and a runbook</strong> &mdash; thresholds at 50%, 80%, and 100% with forecast alerts, routed to people, not mailboxes.</li>
+      <li><strong>Shared costs are allocated by an agreed rule</strong> &mdash; one rule per shared service, written down, showback before chargeback.</li>
+      <li><strong>The monthly review happens</strong> &mdash; same time, same people, decisions logged.</li>
+    </ol>
+    <p>Part 1 built the landing zone. Part 2 made it visible. Part 3 is the unglamorous part: the same five checks, every month, until they are boring. That is what &ldquo;FinOps-ready&rdquo; actually means &mdash; not that the controls exist, but that they are still working six months after the deployment project ended.</p>
+
+    <hr>
+    <footer>
+      <p><a href="index.html#blog">&larr; Back to Blog</a> &middot; <a href="index.html">javedeqbal.github.io</a></p>
+    </footer>
+  </article>
+</main>
+</body>
+</html>
